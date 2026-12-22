@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CCTV Storage Expansion with TrueNAS iSCSI — Architecture Blueprint</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #111827;
+    --card: #172033;
+    --border: #293548;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --blue: #38bdf8;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --purple: #c084fc;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1800px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    padding: 28px 32px;
+    line-height: 1.45;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 16px;
+    margin-bottom: 22px;
+  }
+  .header h1 { font-size: 28px; font-weight: 700; color: #f8fafc; }
+  .header p { font-size: 14px; color: var(--muted); margin-top: 4px; }
+  .badges { display: flex; gap: 10px; }
+  .badge {
+    font-size: 12px; font-weight: 600; padding: 6px 12px;
+    border-radius: 999px; background: #1e293b; border: 1px solid var(--border);
+    color: var(--blue);
+  }
+  .badge.green { color: var(--emerald); }
+  .badge.amber { color: var(--amber); }
+
+  .flow {
+    display: grid;
+    grid-template-columns: 1.35fr 0.85fr 1.15fr;
+    gap: 18px;
+    margin-bottom: 20px;
+  }
+  .zone {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--blue);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .zone.fw { border-top-color: var(--amber); }
+  .zone.nvr { border-top-color: var(--emerald); }
+  .zone-label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--muted); margin-bottom: 4px;
+  }
+  .zone h2 { font-size: 18px; color: #fff; margin-bottom: 6px; }
+  .vlan {
+    display: inline-block; font-family: Consolas, monospace; font-size: 12px;
+    padding: 3px 9px; border-radius: 6px; margin-bottom: 14px;
+    color: var(--blue); background: rgba(56,189,248,0.12);
+  }
+  .zone.fw .vlan { color: var(--amber); background: rgba(251,191,36,0.12); }
+  .zone.nvr .vlan { color: var(--emerald); background: rgba(52,211,153,0.12); }
+
+  .target-grid { display: flex; flex-direction: column; gap: 9px; }
+  .item {
+    background: var(--card); border: 1px solid #233044;
+    border-radius: 8px; padding: 10px 12px; font-size: 12.5px;
+  }
+  .item strong { color: #f8fafc; display: block; margin-bottom: 2px; }
+  .item span { color: var(--muted); font-size: 11.8px; }
+  .item.highlight { border-color: rgba(52,211,153,0.45); background: rgba(16,185,129,0.08); }
+
+  .bottom {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 0.9fr;
+    gap: 16px;
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 18px;
+  }
+  .card h3 {
+    font-size: 13.5px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--amber); margin-bottom: 10px;
+  }
+  .card.ops h3 { color: var(--blue); }
+  .card.lim h3 { color: var(--purple); }
+  .list { list-style: none; display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; }
+  .list li {
+    background: var(--card); border: 1px solid #233044;
+    border-radius: 7px; padding: 7px 10px;
+  }
+  .footer {
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: var(--muted); margin-top: 14px;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>CCTV Storage Expansion with TrueNAS iSCSI — Architecture Blueprint</h1>
+      <p>Sanitized Lab Case Study • Repurposed Hardware Hyper-V + TrueNAS ZFS iSCSI Targets (+1.62 TB) Routed Across VLANs to Hikvision NVR</p>
+    </div>
+    <div class="badges">
+      <div class="badge green">+1,620 GB Expanded Capacity</div>
+      <div class="badge">iSCSI / IP SAN (TCP 3260)</div>
+      <div class="badge amber">Anonymized Lab VLANs (10.10.10.x / 10.20.30.x)</div>
+    </div>
+  </div>
+
+  <div class="flow">
+    <div class="zone">
+      <div class="zone-label">1. Storage Host (Server VLAN)</div>
+      <h2>Hyper-V Host → TrueNAS CE VM</h2>
+      <div class="vlan">Server VLAN 10.10.10.0/24 • TrueNAS: 10.10.10.20</div>
+      <div class="target-grid">
+        <div class="item"><strong>Pool: NVR_CCTV_3 → Zvol: NVR_IPSAN_900</strong><span>iSCSI Target: <code>target-900</code> • Capacity: 680 GB • Dynamic VHDX</span></div>
+        <div class="item"><strong>Pool: CCTV → Zvol: NVR_IPSAN_800</strong><span>iSCSI Target: <code>target-800</code> • Capacity: 600 GB • Dynamic VHDX</span></div>
+        <div class="item"><strong>Pool: NVR_CCTV → Zvol: NVR_IPSAN_460</strong><span>iSCSI Target: <code>target-460</code> • Capacity: 340 GB • Dynamic VHDX</span></div>
+      </div>
+    </div>
+
+    <div class="zone fw">
+      <div class="zone-label">2. Network &amp; Security Boundary</div>
+      <h2>FortiGate Inter-VLAN Routing</h2>
+      <div class="vlan">Scoped Policy: TCP 3260 Only</div>
+      <div class="target-grid">
+        <div class="item"><strong>Allowed Flow</strong><span><code>10.20.30.40</code> (NVR) → <code>10.10.10.20:3260</code> (TrueNAS)</span></div>
+        <div class="item"><strong>Verification Tools</strong><span><code>diagnose debug flow</code> + <code>diagnose sniffer packet</code></span></div>
+        <div class="item"><strong>Zero-Touch NVR Network</strong><span>No NVR replacement or flat VLAN merge required</span></div>
+      </div>
+    </div>
+
+    <div class="zone nvr">
+      <div class="zone-label">3. Recording Appliance (CCTV VLAN)</div>
+      <h2>Hikvision NVR (IP SAN Initiator)</h2>
+      <div class="vlan">CCTV VLAN 10.20.30.0/24 • NVR: 10.20.30.40</div>
+      <div class="target-grid">
+        <div class="item highlight"><strong>Disk 17 → target-900 (680 GB)</strong><span>Status: Normal / R/W • Active Recording Volume</span></div>
+        <div class="item highlight"><strong>Disk 18 → target-800 (600 GB)</strong><span>Status: Normal / R/W • Active Recording Volume</span></div>
+        <div class="item highlight"><strong>Disk 19 → target-460 (340 GB)</strong><span>Status: Normal / R/W • Active Recording Volume</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="card">
+      <h3>Key Engineering Pivot (NFS → iSCSI)</h3>
+      <ul class="list">
+        <li><strong>Initial PoC Issue:</strong> Packet capture revealed NVR requested NFSv3 over UDP, while TrueNAS exposed NFS on TCP 2049.</li>
+        <li><strong>Resolution:</strong> Switched to Hikvision IP SAN (iSCSI over TCP 3260), achieving stable block-level attachment.</li>
+      </ul>
+    </div>
+    <div class="card ops">
+      <h3>Operational Runbooks &amp; Commands</h3>
+      <ul class="list">
+        <li><strong>Diagnostics:</strong> FortiGate flow debug, packet capture, and TrueNAS ZFS/iSCSI checks included.</li>
+        <li><strong>Runbooks:</strong> iSCSI target offline, storage capacity alert, and TrueNAS VM recovery procedures.</li>
+      </ul>
+    </div>
+    <div class="card lim">
+      <h3>Scope &amp; Lab Limitations</h3>
+      <ul class="list">
+        <li><strong>No RAID Redundancy:</strong> Single-disk pools on legacy HDDs; not a backup or HA storage tier.</li>
+        <li><strong>Repeatable Path:</strong> Documented capacity expansion path for future storage migration.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Repository: github.com/DerbSwag/truenas-hikvision-iscsi (Sanitized Lab Case Study)</span>
+    <span>Anonymized RFC 1918 Lab Addressing — No Production Credentials or Company Data</span>
+  </div>
+</body>
+</html>

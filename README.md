@@ -1,5 +1,7 @@
 # CCTV Storage Expansion with TrueNAS iSCSI
 
+![CCTV Storage Expansion Architecture Blueprint](docs/assets/architecture.png)
+
 Portfolio case study documenting a lab implementation that expanded recording capacity for a Hikvision NVR. The solution repurposed approved legacy hardware: a retired PC became a Hyper-V host and available HDDs became dedicated storage for a TrueNAS VM.
 
 The repository uses anonymized network addresses, target names, and firewall identifiers. It does not contain production credentials, real company information, or screenshots with sensitive details.
